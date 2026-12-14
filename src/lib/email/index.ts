@@ -11,23 +11,48 @@ export interface Mail {
   attachments?: { filename: string; content: Buffer }[];
 }
 
+export function sender() {
+  return {
+    name: env.emailFromName || assessment.brand.senderName,
+    email: env.emailFromAddress || assessment.brand.senderEmail,
+  };
+}
+
 /**
- * Sends through Resend when RESEND_API_KEY is set. Otherwise logs to the
- * server console so links can be clicked in local development.
+ * Sends through Brevo when BREVO_API_KEY is set, otherwise Resend when
+ * RESEND_API_KEY is set, otherwise logs to the server console so links can be
+ * clicked in local development.
  */
 export async function sendMail(mail: Mail): Promise<void> {
-  const { senderName, senderEmail } = assessment.brand;
-  if (!env.resendApiKey) {
-    console.log(
-      `\n[chi:mail] to=${mail.to} subject="${mail.subject}"` +
-        (mail.attachments?.length ? ` attachments=${mail.attachments.map((a) => a.filename).join(",")}` : "") +
-        `\n${mail.text}\n`,
-    );
-    return;
-  }
-  const resend = new Resend(env.resendApiKey);
-  const { error } = await resend.emails.send({
-    from: `${senderName} <${senderEmail}>`,
+  if (env.brevoApiKey) return sendBrevo(mail);
+  if (env.resendApiKey) return sendResend(mail);
+  console.log(
+    `\n[chi:mail] to=${mail.to} subject="${mail.subject}"` +
+      (mail.attachments?.length ? ` attachments=${mail.attachments.map((a) => a.filename).join(",")}` : "") +
+      `\n${mail.text}\n`,
+  );
+}
+
+async function sendBrevo(mail: Mail): Promise<void> {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.brevoApiKey, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: sender(),
+      to: [{ email: mail.to }],
+      subject: mail.subject,
+      htmlContent: mail.html,
+      textContent: mail.text,
+      attachment: mail.attachments?.map((a) => ({ name: a.filename, content: a.content.toString("base64") })),
+    }),
+  });
+  if (!res.ok) throw new Error(`Brevo email failed: ${res.status} ${await res.text()}`);
+}
+
+async function sendResend(mail: Mail): Promise<void> {
+  const from = sender();
+  const { error } = await new Resend(env.resendApiKey).emails.send({
+    from: `${from.name} <${from.email}>`,
     to: mail.to,
     subject: mail.subject,
     html: mail.html,

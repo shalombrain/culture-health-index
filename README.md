@@ -35,10 +35,10 @@ All questions, points, healthy flags, condition bands, archetypes, pillar copy a
 
 ## Going live
 
-1. **Supabase:** create a project and run `supabase/migrations/0001_init.sql` in the SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The anon key is not used: row-level security is on with no policies, and all access goes through the server.
-2. **Resend:** verify the sending domain, set `RESEND_API_KEY`, and make sure `brand.senderEmail` is on that domain.
-3. **Vercel:** import the repo, then set the variables above plus `SITE_URL` (for example `https://culturehealthindex.com`) and `SESSION_SECRET` (`openssl rand -base64 48`).
-4. **Newsletter:** once the tool is chosen, implement it in `src/lib/newsletter.ts` and set `NEWSLETTER_PROVIDER`.
+1. **Supabase:** create a project (London region) and run `supabase/migrations/0001_init.sql` in the SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The anon key is not used: row-level security is on with no policies, and all access goes through the server.
+2. **Brevo (email + newsletter):** verify a sender address, create an API key, and create a contact list. Set `BREVO_API_KEY`, `EMAIL_FROM_NAME`, `EMAIL_FROM_ADDRESS`, `NEWSLETTER_PROVIDER=brevo` and `BREVO_LIST_ID`. With a domain of your own later, authenticate it in Brevo for better deliverability. (Resend also works: set `RESEND_API_KEY` instead.)
+3. **Vercel:** import the repo and set the variables above plus `SITE_URL` (your `…vercel.app` address, or your domain later) and `SESSION_SECRET` (`openssl rand -base64 48`).
+4. **Own domain (optional, any time):** add it in Vercel → Domains, update `SITE_URL`, and redeploy.
 5. Replace the placeholder `bookingUrl`, and get the privacy notice (`src/app/privacy/page.tsx`) reviewed.
 
 See `.env.example` for every variable.
