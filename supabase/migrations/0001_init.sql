@@ -95,10 +95,27 @@ returns table (email text, signup jsonb)
 language plpgsql security definer set search_path = public as $$
 begin
   return query
-    delete from login_tokens t
-    where t.hash = p_hash and t.expires_at > now()
-    returning t.email, t.signup;
-  delete from login_tokens where expires_at <= now();
+    with used as (
+      delete from login_tokens t
+      where t.hash = p_hash and t.expires_at > now()
+      returning t.email, t.signup
+    )
+    select used.email, used.signup from used;
+  delete from login_tokens lt where lt.expires_at <= now();
 end $$;
 
 revoke all on function consume_login_token from public, anon, authenticated;
+
+-- Server-only access. Newer Supabase projects don't grant new tables to the
+-- API roles automatically, so grant the service role explicitly. anon and
+-- authenticated get nothing.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on accounts, surveys, responses, email_captures, login_tokens to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- Only the server (service role) may call these.
+grant execute on function submit_team_response(text, text, jsonb, jsonb, text, int) to service_role;
+grant execute on function consume_login_token(text) to service_role;
+
+-- Make the API see the new tables straight away.
+notify pgrst, 'reload schema';

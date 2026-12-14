@@ -1,5 +1,6 @@
 "use server";
 
+import { guarded } from "@/lib/guarded";
 import { redirect } from "next/navigation";
 import { assessment } from "@/config/assessment";
 import { store } from "@/lib/db";
@@ -35,6 +36,10 @@ async function sendLink(email: string, signup: { name: string; company: string; 
 }
 
 export async function requestSignup(_prev: FormState, form: FormData): Promise<FormState> {
+  return guarded("signup", () => requestSignupImpl(_prev, form), () => ({ error: "We couldn't send your link just now. Please try again in a minute." }));
+}
+
+async function requestSignupImpl(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   const name = cleanText(form.get("name"), 80);
   const company = cleanText(form.get("company"), 80);
@@ -52,6 +57,10 @@ export async function requestSignup(_prev: FormState, form: FormData): Promise<F
 }
 
 export async function requestLogin(_prev: FormState, form: FormData): Promise<FormState> {
+  return guarded("login", () => requestLoginImpl(_prev, form), () => ({ error: "We couldn't send your link just now. Please try again in a minute." }));
+}
+
+async function requestLoginImpl(_prev: FormState, form: FormData): Promise<FormState> {
   const email = cleanEmail(form.get("email"));
   if (!email) return { error: "Please enter a valid email address." };
   const existing = await store.getAccountByEmail(email);
@@ -72,6 +81,10 @@ export async function requestLogin(_prev: FormState, form: FormData): Promise<Fo
 
 /** Called from the verify page's button (POST), so email scanners can't burn the link. */
 export async function verifyLink(form: FormData): Promise<void> {
+  return guarded("verify link", () => verifyLinkImpl(form), () => redirect("/login?error=server"));
+}
+
+async function verifyLinkImpl(form: FormData): Promise<void> {
   const token = form.get("token");
   if (typeof token !== "string" || !token) redirect("/login?error=invalid");
   const consumed = await store.consumeLoginToken(hashToken(token));

@@ -10,11 +10,25 @@ import { CreateSurveyForm } from "@/components/create-survey-form";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-3xl bg-paper-2" />}>
-      <Dashboard />
-    </Suspense>
+    <>
+      <Suspense>
+        <ErrorBanner searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-3xl bg-paper-2" />}>
+        <Dashboard />
+      </Suspense>
+    </>
+  );
+}
+
+async function ErrorBanner({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
+  if ((await searchParams).error !== "server") return null;
+  return (
+    <p role="alert" className="mb-4 rounded-xl bg-critical/10 px-4 py-3 text-sm text-critical">
+      Something went wrong on our side and that didn&rsquo;t go through. Please try again in a moment.
+    </p>
   );
 }
 

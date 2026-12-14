@@ -61,6 +61,11 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/dashboard/
             Delete everything
           </button>
         </form>
+        {error === "server" && (
+          <p role="alert" className="mt-3 text-sm text-critical">
+            Something went wrong on our side. Please try again in a moment.
+          </p>
+        )}
         {error === "confirm" && (
           <p role="alert" className="mt-3 text-sm text-critical">
             Type DELETE in capitals to confirm.

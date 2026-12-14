@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Sign in" };
 const ERRORS: Record<string, string> = {
   expired: "That link has expired or was already used. Request a new one below.",
   invalid: "That link isn't valid. Request a new one below.",
+  server: "Something went wrong signing you in. Please request a new link.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

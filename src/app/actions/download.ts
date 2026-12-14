@@ -1,5 +1,6 @@
 "use server";
 
+import { guarded, TRY_AGAIN } from "@/lib/guarded";
 import { assessment } from "@/config/assessment";
 import { store } from "@/lib/db";
 import { cleanEmail } from "@/lib/assessment/validate";
@@ -14,6 +15,14 @@ import { env } from "@/lib/env";
  * newsletter if the person agreed, emails the PDF, and unlocks the download.
  */
 export async function unlockSoloDownload(input: {
+  responseId: unknown;
+  email: unknown;
+  consent: unknown;
+}): Promise<{ ok: true } | { error: string }> {
+  return guarded("download unlock", () => unlockSoloDownloadImpl(input), () => ({ error: TRY_AGAIN }));
+}
+
+async function unlockSoloDownloadImpl(input: {
   responseId: unknown;
   email: unknown;
   consent: unknown;
