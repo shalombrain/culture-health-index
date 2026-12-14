@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Culture Health Index
 
-## Getting Started
+A free 12-question culture assessment. Solo visitors get an archetype result and an email-gated PDF; team leaders share an anonymous link (up to 50 people) and get a live dashboard and a team report.
 
-First, run the development server:
+Built from the PRD (v0.2 draft, Dec 2026). Stack: Next.js 16 (App Router, Cache Components), Tailwind 4, Supabase Postgres, Resend, react-pdf.
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no environment variables set, the app runs fully on this machine:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Data goes to `.data/db.json` (git-ignored). Delete that file to start fresh.
+- Emails (sign-in links, PDF copies) are printed to the dev server console instead of being sent.
+- Newsletter sign-ups are logged, and every capture is stored in the database.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test          # scoring engine tests
+npm run typecheck
+npm run lint
+```
 
-## Learn More
+## Editing content
 
-To learn more about Next.js, take a look at the following resources:
+All questions, points, healthy flags, condition bands, archetypes, pillar copy and brand settings live in **`src/config/assessment.ts`**. Nothing in the code needs to change when Victor's final content arrives.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Bump `version` whenever anything changes. Every response stores the version it was scored with.
+- Set `draft: false` to remove the "Draft content" banner.
+- `profileOverrides` sets the archetype for any of the 6 unmapped High/Low profiles. Any profile not listed goes to the nearest archetype, and ties go to the less healthy one.
+- `pillarContent` takes `High`/`Low` blocks now; add `Great`/`Good`/`Fair`/`Weak`/`Critical` blocks later, and they take priority automatically.
+- `brand` holds the sender, footer, credit, booking link and contact email, so moving to the FourthCanvas brand only means editing settings there.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Going live
 
-## Deploy on Vercel
+1. **Supabase:** create a project and run `supabase/migrations/0001_init.sql` in the SQL editor. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The anon key is not used: row-level security is on with no policies, and all access goes through the server.
+2. **Resend:** verify the sending domain, set `RESEND_API_KEY`, and make sure `brand.senderEmail` is on that domain.
+3. **Vercel:** import the repo, then set the variables above plus `SITE_URL` (for example `https://culturehealthindex.com`) and `SESSION_SECRET` (`openssl rand -base64 48`).
+4. **Newsletter:** once the tool is chosen, implement it in `src/lib/newsletter.ts` and set `NEWSLETTER_PROVIDER`.
+5. Replace the placeholder `bookingUrl`, and get the privacy notice (`src/app/privacy/page.tsx`) reviewed.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+See `.env.example` for every variable.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where things are
+
+| Area | Path |
+| --- | --- |
+| Scoring engine (pure, tested) | `src/lib/scoring/` |
+| Data store (Supabase or local file) | `src/lib/db/` |
+| Email-link sign-in, sessions | `src/app/actions/auth.ts`, `src/lib/auth/session.ts` |
+| Anonymity rules (min 5, counts only, shuffled comments) | `src/lib/survey-view.ts` |
+| Solo / team PDFs | `src/lib/pdf/` |
+| Pages | `src/app/` (`/assess`, `/result/[id]`, `/s/[slug]`, `/dashboard`, …) |
